@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS — Construye. Defiende. Sobrevive.</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',system-ui,sans-serif}
+canvas{display:block;position:fixed;top:0;left:0;z-index:0}
+
+/* ── START SCREEN ───────────────────────────────────────── */
+#start-screen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 30%,#1a0a2e 0%,#08060f 100%);
+  color:#fff;
+}
+#start-screen h1{
+  font-size:clamp(3rem,10vw,8rem);
+  font-weight:900;letter-spacing:.12em;
+  background:linear-gradient(135deg,#ff6a00,#ff0040,#ff6a00);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  text-shadow:none;
+  animation:titlePulse 2s ease-in-out infinite alternate;
+}
+@keyframes titlePulse{from{filter:brightness(1)}to{filter:brightness(1.4)}}
+#start-screen .tagline{
+  margin:.6rem 0 2.5rem;font-size:1.1rem;
+  letter-spacing:.3em;color:#ff4400aa;text-transform:uppercase;
+}
+#start-controls{
+  display:grid;grid-template-columns:1fr 1fr;gap:.5rem 2rem;
+  margin-bottom:2.5rem;font-size:.85rem;color:#aaa;
+  background:#ffffff08;border:1px solid #ffffff15;
+  border-radius:12px;padding:1.2rem 2rem;
+}
+#start-controls span{color:#ff6a00;font-weight:700}
+#start-btn{
+  padding:1rem 3rem;font-size:1.2rem;font-weight:800;
+  background:linear-gradient(135deg,#ff6a00,#ff0040);
+  border:none;border-radius:8px;color:#fff;cursor:pointer;
+  letter-spacing:.1em;text-transform:uppercase;
+  transition:transform .15s,box-shadow .15s;
+  box-shadow:0 0 40px #ff440066;
+}
+#start-btn:hover{transform:scale(1.05);box-shadow:0 0 60px #ff4400aa}
+.kaiju-title-img{font-size:6rem;margin-bottom:.5rem;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+/* ── HUD ────────────────────────────────────────────────── */
+#hud{
+  position:fixed;inset:0;z-index:50;pointer-events:none;display:none;
+}
+#hud-top{
+  position:absolute;top:0;left:0;right:0;
+  display:flex;align-items:stretch;justify-content:space-between;
+  padding:12px 18px;
+  background:linear-gradient(180deg,#00000088 0%,transparent 100%);
+}
+#timer{
+  font-size:2.2rem;font-weight:900;letter-spacing:.05em;
+  color:#fff;text-shadow:0 0 20px #ff440088;
+  font-variant-numeric:tabular-nums;
+}
+#timer.warning{color:#ff4400;animation:blink .5s step-end infinite}
+@keyframes blink{50%{opacity:.3}}
+#phase-badge{
+  align-self:center;padding:.3rem 1rem;border-radius:6px;
+  font-size:.75rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;
+  background:#ff440033;border:1px solid #ff440066;color:#ff8844;
+}
+#phase-badge.siege{background:#ff000033;border-color:#ff0000aa;color:#ff4444;animation:siren .8s step-end infinite}
+@keyframes siren{50%{background:#ff000066}}
+
+#hud-bottom{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:14px 18px;
+  background:linear-gradient(0deg,#00000099 0%,transparent 100%);
+  display:flex;gap:1rem;align-items:flex-end;
+}
+/* Resources bar */
+#res-bar{
+  display:flex;gap:1rem;align-items:center;
+  background:#00000066;border:1px solid #ffffff15;
+  border-radius:8px;padding:.4rem .9rem;
+}
+.res-item{display:flex;align-items:center;gap:.4rem;font-size:.9rem;font-weight:700}
+.res-icon{font-size:1.1rem}
+.res-wood{color:#c8a052}
+.res-stone{color:#9ca3af}
+.res-metal{color:#60a5fa}
+
+/* Material selector */
+#mat-bar{
+  display:flex;gap:.5rem;
+  background:#00000066;border:1px solid #ffffff15;
+  border-radius:8px;padding:.4rem .8rem;
+}
+.mat-slot{
+  width:44px;height:44px;border-radius:6px;border:2px solid #ffffff22;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:.55rem;font-weight:700;color:#aaa;letter-spacing:0;
+  cursor:default;transition:border-color .1s;
+  position:relative;
+}
+.mat-slot.active{border-color:#fff;box-shadow:0 0 12px #ffffff66}
+.mat-slot .key{
+  position:absolute;top:2px;left:4px;font-size:.55rem;color:#888;
+}
+.mat-slot .mat-color{width:22px;height:22px;border-radius:4px;margin-bottom:2px}
+
+/* Cannon charge */
+#cannon-bar-wrap{
+  flex:1;background:#00000066;border:1px solid #ffffff15;
+  border-radius:8px;padding:.5rem 1rem;display:flex;flex-direction:column;gap:.3rem;
+}
+#cannon-label{font-size:.65rem;font-weight:800;letter-spacing:.15em;color:#ffaa00;text-transform:uppercase}
+#cannon-charge-track{
+  height:18px;background:#00000088;border-radius:4px;overflow:hidden;
+  border:1px solid #ffffff15;position:relative;
+}
+#cannon-charge-fill{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#ff6a00,#ffee00);
+  transition:width .4s;
+  box-shadow:0 0 8px #ffaa0088;
+}
+#cannon-pct{
+  font-size:1.1rem;font-weight:900;color:#ffee00;text-shadow:0 0 10px #ffaa00;
+}
+
+/* HP */
+#hp-wrap{
+  display:flex;flex-direction:column;gap:.3rem;align-items:center;
+  background:#00000066;border:1px solid #ffffff15;
+  border-radius:8px;padding:.5rem .9rem;min-width:90px;
+}
+#hp-label{font-size:.65rem;font-weight:800;letter-spacing:.15em;color:#44ff88;text-transform:uppercase}
+#hp-track{width:100%;height:12px;background:#00000088;border-radius:3px;overflow:hidden;border:1px solid #ffffff15}
+#hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#00cc44,#44ff88);transition:width .3s}
+#hp-pct{font-size:.8rem;font-weight:700;color:#44ff88}
+
+/* Crosshair */
+#xhair{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:20px;height:20px;z-index:60;pointer-events:none;
+}
+#xhair::before,#xhair::after{
+  content:'';position:absolute;background:#ffffffcc;border-radius:2px;
+}
+#xhair::before{width:2px;height:100%;top:0;left:50%;transform:translateX(-50%)}
+#xhair::after{width:100%;height:2px;top:50%;left:0;transform:translateY(-50%)}
+#xhair.build{background:none}
+#xhair.build::before{background:#44ff88cc}
+#xhair.build::after{background:#44ff88cc}
+
+/* Side notifications */
+#notif{
+  position:fixed;top:80px;right:20px;z-index:60;
+  display:flex;flex-direction:column;gap:.4rem;pointer-events:none;
+  max-width:280px;
+}
+.notif-item{
+  background:#00000099;border-left:3px solid #ff6a00;
+  padding:.5rem .9rem;border-radius:0 6px 6px 0;
+  font-size:.8rem;color:#eee;font-weight:600;
+  animation:notifIn .3s ease,notifOut .5s ease 2.5s forwards;
+}
+@keyframes notifIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes notifOut{to{opacity:0;transform:translateX(30px)}}
+
+/* Kaiju info */
+#kaiju-hud{
+  position:fixed;top:80px;left:20px;z-index:60;
+  background:#00000066;border:1px solid #ff440033;
+  border-radius:8px;padding:.6rem 1rem;min-width:180px;
+  display:none;
+}
+#kaiju-hud.active{display:block}
+#kaiju-name{font-size:.7rem;letter-spacing:.15em;color:#ff6644;font-weight:800;text-transform:uppercase;margin-bottom:.3rem}
+#kaiju-hp-track{height:10px;background:#00000088;border-radius:3px;overflow:hidden;border:1px solid #ff440033}
+#kaiju-hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff0000,#ff6a00);transition:width .3s}
+#kaiju-info{font-size:.65rem;color:#aaa;margin-top:.3rem}
+
+/* F key prompt */
+#interact-prompt{
+  position:fixed;bottom:130px;left:50%;transform:translateX(-50%);
+  background:#00000088;border:1px solid #ffaa0066;
+  border-radius:8px;padding:.5rem 1.2rem;
+  font-size:.85rem;color:#ffaa00;font-weight:700;
+  display:none;z-index:60;pointer-events:none;
+}
+
+/* Phase announcement */
+#phase-announce{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:80;pointer-events:none;
+  text-align:center;display:none;
+}
+#phase-announce h2{
+  font-size:clamp(2rem,7vw,5rem);font-weight:900;letter-spacing:.1em;
+  color:#fff;text-shadow:0 0 40px #ff4400;
+  animation:announceIn .5s ease;
+}
+@keyframes announceIn{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:scale(1)}}
+
+/* Screen FX */
+#vignette{
+  position:fixed;inset:0;z-index:55;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 50%,#00000088 100%);
+}
+#damage-flash{
+  position:fixed;inset:0;z-index:70;pointer-events:none;
+  background:#ff000000;transition:background .1s;
+}
+#kaiju-grow-flash{
+  position:fixed;inset:0;z-index:75;pointer-events:none;
+  background:#ff440000;transition:background .5s;
+}
+
+/* ── END SCREENS ────────────────────────────────────────── */
+#end-screen{
+  position:fixed;inset:0;z-index:200;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;
+}
+#end-screen.win{background:radial-gradient(ellipse at center,#0a2a0a,#000)}
+#end-screen.lose{background:radial-gradient(ellipse at center,#2a0a0a,#000)}
+#end-title{font-size:clamp(2.5rem,8vw,6rem);font-weight:900;letter-spacing:.1em}
+#end-screen.win #end-title{color:#44ff88;text-shadow:0 0 60px #44ff88}
+#end-screen.lose #end-title{color:#ff2244;text-shadow:0 0 60px #ff2244}
+#end-sub{font-size:1.1rem;color:#aaa;margin:.7rem 0 2rem;letter-spacing:.15em;text-align:center}
+#end-stats{
+  background:#ffffff08;border:1px solid #ffffff15;
+  border-radius:12px;padding:1.2rem 2rem;margin-bottom:2rem;
+  display:flex;gap:2rem;font-size:.9rem;
+}
+.stat-item{display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.stat-val{font-size:1.8rem;font-weight:900;color:#ffaa00}
+.stat-key{font-size:.7rem;color:#888;text-transform:uppercase;letter-spacing:.1em}
+#restart-btn{
+  padding:.9rem 2.5rem;font-size:1.1rem;font-weight:800;
+  border:2px solid #ffffff33;background:#ffffff11;
+  border-radius:8px;color:#fff;cursor:pointer;
+  letter-spacing:.1em;text-transform:uppercase;
+  transition:background .15s,transform .15s;
+}
+#restart-btn:hover{background:#ffffff22;transform:scale(1.04)}
+
+/* Mobile touch - hide if mouse */
+#touch-controls{display:none}
+</style>
+</head>
+<body>
+
+<!-- ── START SCREEN ── -->
+<div id="start-screen">
+  <div class="kaiju-title-img">🦖</div>
+  <h1>NEXUS</h1>
+  <p class="tagline">Construye · Defiende · Sobrevive</p>
+  <div id="start-controls">
+    <div><span>WASD</span> — Mover</div>
+    <div><span>MOUSE</span> — Mirar</div>
+    <div><span>CLIC IZQ</span> — Colocar bloque</div>
+    <div><span>CLIC DER</span> — Quitar bloque</div>
+    <div><span>1–5</span> — Material</div>
+    <div><span>F</span> — Cargar cañón</div>
+    <div><span>ESPACIO</span> — Saltar</div>
+    <div><span>R</span> — Golpe de gravedad</div>
+  </div>
+  <button id="start-btn" onclick="startGame()">⚡ COMENZAR PARTIDA</button>
+</div>
+
+<!-- ── HUD ── -->
+<div id="hud">
+  <div id="hud-top">
+    <div id="timer">20:00</div>
+    <div id="phase-badge">FASE: DISPERSIÓN</div>
+  </div>
+  <div id="hud-bottom">
+    <div id="res-bar">
+      <div class="res-item res-wood"><span class="res-icon">🪵</span><span id="wood-count">20</span></div>
+      <div class="res-item res-stone"><span class="res-icon">🪨</span><span id="stone-count">10</span></div>
+      <div class="res-item res-metal"><span class="res-icon">⚙️</span><span id="metal-count">5</span></div>
+    </div>
+    <div id="mat-bar"></div>
+    <div id="cannon-bar-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div id="cannon-label">⚡ Cañón Energético</div>
+        <div id="cannon-pct">0%</div>
+      </div>
+      <div id="cannon-charge-track"><div id="cannon-charge-fill"></div></div>
+    </div>
+    <div id="hp-wrap">
+      <div id="hp-label">❤️ Vida</div>
+      <div id="hp-track"><div id="hp-fill"></div></div>
+      <div id="hp-pct">100%</div>
+    </div>
+  </div>
+</div>
+
+<!-- Kaiju info -->
+<div id="kaiju-hud">
+  <div id="kaiju-name">🔥 GOLIAT DE MAGMA</div>
+  <div id="kaiju-hp-track"><div id="kaiju-hp-fill"></div></div>
+  <div id="kaiju-info">Fase: <span id="kaiju-phase-label">Larva</span> · Dist: <span id="kaiju-dist">?</span>m</div>
+</div>
+
+<!-- Interact prompt -->
+<div id="interact-prompt">Presiona <strong>[F]</strong> para cargar cañón (−5🪵−5🪨−5⚙️ → +8%)</div>
+
+<!-- Crosshair -->
+<div id="xhair"></div>
+
+<!-- Side notifications -->
+<div id="notif"></div>
+
+<!-- Phase announcement -->
+<div id="phase-announce"><h2 id="phase-announce-text"></h2></div>
+
+<!-- Screen FX -->
+<div id="vignette"></div>
+<div id="damage-flash"></div>
+<div id="kaiju-grow-flash"></div>
+
+<!-- ── CANVAS ── -->
+<canvas id="c"></canvas>
+
+<!-- ── END SCREEN ── -->
+<div id="end-screen">
+  <div id="end-title">VICTORIA</div>
+  <div id="end-sub" id="end-sub"></div>
+  <div id="end-stats">
+    <div class="stat-item"><div class="stat-val" id="stat-time">—</div><div class="stat-key">Tiempo restante</div></div>
+    <div class="stat-item"><div class="stat-val" id="stat-blocks">—</div><div class="stat-key">Bloques colocados</div></div>
+    <div class="stat-item"><div class="stat-val" id="stat-charge">—</div><div class="stat-key">Carga del cañón</div></div>
+  </div>
+  <button id="restart-btn" onclick="location.reload()">🔄 NUEVA PARTIDA</button>
+</div>
+
+<!-- ── THREE.JS ── -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════
+// A. CONSTANTS
+// ═══════════════════════════════════════════════════════════
+const GRID        = 2;          // world units per block
+const GAME_TIME   = 20 * 60;   // seconds total
+const ISLAND_R    = 75;        // island radius
+const CANNON_POS  = new THREE.Vector3(0, 0, 0);
+const PLAYER_H    = 1.8;       // eye height
+const MOVE_SPEED  = 8;
+const JUMP_SPEED  = 10;
+const GRAVITY     = -22;
+const BUILD_REACH = 14;        // max build distance
+const COL_REACH   = 5;         // resource collect radius
+const CANNON_REACH= 7;         // cannon interact radius
+
+const MAT_DEFS = {
+  1: { name:'Madera',   color:0xA0732A, emissive:0x201000, hp:100, cost:{wood:1}              },
+  2: { name:'Piedra',   color:0x787878, emissive:0x050505, hp:280, cost:{stone:1}             },
+  3: { name:'Metal',    color:0x4A7FA5, emissive:0x0A1520, hp:480, cost:{metal:1}             },
+  4: { name:'Cristal',  color:0x88EEFF, emissive:0x003344, hp:160, cost:{stone:1,metal:1}, transparent:true },
+  5: { name:'Hormigón', color:0xB5B5B5, emissive:0x050505, hp:700, cost:{stone:2,metal:1}    }
+};
+const MAT_COLORS_HEX = {1:'#A0732A',2:'#787878',3:'#4A7FA5',4:'#88EEFF',5:'#B5B5B5'};
+
+// ═══════════════════════════════════════════════════════════
+// B. GAME STATE
+// ═══════════════════════════════════════════════════════════
+const G = {
+  running:       false,
+  gamePhase:     1,     // 1=dispersion 2=construccion 3=asedio 4=final
+  timeLeft:      GAME_TIME,
+  resources:     { wood:20, stone:10, metal:5 },
+  cannonCharge:  0,      // 0-100
+  cannonHP:      1000,
+  playerHP:      100,
+  playerMaxHP:   100,
+  deaths:        0,
+  selectedMat:   1,
+  blocks:        {},    // key -> {mesh,hp,type}
+  resNodes:      [],    // resource nodes
+  particles:     [],
+  kaijuPhase:    0,     // 0=hidden, 1=larva, 2=adult, 3=alpha
+  kaijuHP:       0,
+  kaijuMaxHP:    0,
+  blocksPlaced:  0,
+  lastDmgTime:   -999,
+  nearCannon:    false,
+  keys:          {},
+  mouse:         {dx:0,dy:0},
+  locked:        false,
+  yaw:           0,
+  pitch:         0,
+  velX:          0,
+  velY:          0,
+  velZ:          0,
+  onGround:      false,
+  pBody:         new THREE.Vector3(0, PLAYER_H, 30),
+  announceTimer: 0,
+  shakeTimer:    0,
+  shakeAmt:      0,
+  totalBlocksPlaced: 0,
+  gravHammerCool: 0,
+};
+
+// ═══════════════════════════════════════════════════════════
+// C. THREE.JS SCENE
+// ═══════════════════════════════════════════════════════════
+const canvas   = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+
+const scene  = new THREE.Scene();
+scene.fog    = new THREE.Fog(0x0a0614, 40, 150);
+scene.background = new THREE.Color(0x0a0614);
+
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 400);
+camera.position.copy(G.pBody);
+
+// Resize
+window.addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+});
+renderer.setSize(innerWidth, innerHeight);
+
+// Lights
+const hemi = new THREE.HemisphereLight(0x1a0a2e, 0x0a0a05, 0.5);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffccaa, 1.2);
+sun.position.set(30, 60, -20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 0.1;
+sun.shadow.camera.far = 200;
+sun.shadow.camera.left = -80;
+sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 80;
+sun.shadow.camera.bottom = -80;
+scene.add(sun);
+
+// Ambient for fill
+scene.add(new THREE.AmbientLight(0x220a33, 0.8));
+
+// Cannon glow light
+const cannonLight = new THREE.PointLight(0xffaa00, 3, 20);
+cannonLight.position.copy(CANNON_POS).add(new THREE.Vector3(0,4,0));
+scene.add(cannonLight);
+
+// Kaiju light (follows kaiju)
+const kaijuLight = new THREE.PointLight(0xff4400, 0, 30);
+scene.add(kaijuLight);
+
+// ═══════════════════════════════════════════════════════════
+// D. AUDIO
+// ═══════════════════════════════════════════════════════════
+let audioCtx = null;
+let ambiGain = null;
+
+function initAudio() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    ambiGain = audioCtx.createGain();
+    ambiGain.gain.value = 0.05;
+    ambiGain.connect(audioCtx.destination);
+    playAmbient();
+  } catch(e) {}
+}
+
+function playAmbient() {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.frequency.value = 55;
+  osc.type = 'sawtooth';
+  g.gain.value = 0.06;
+  osc.connect(g); g.connect(ambiGain);
+  osc.start(); osc.stop(audioCtx.currentTime + 9999);
+  const osc2 = audioCtx.createOscillator();
+  osc2.frequency.value = 82;
+  osc2.type = 'sine';
+  osc2.connect(g); osc2.start(); osc2.stop(audioCtx.currentTime + 9999);
+}
+
+function playSound(type) {
+  if (!audioCtx) return;
+  const g = audioCtx.createGain();
+  g.connect(audioCtx.destination);
+  const osc = audioCtx.createOscillator();
+  osc.connect(g);
+  if (type === 'place') {
+    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime+0.08);
+    g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.1);
+    osc.start(); osc.stop(audioCtx.currentTime+0.1);
+  } else if (type === 'destroy') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime+0.3);
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.3);
+    osc.start(); osc.stop(audioCtx.currentTime+0.3);
+  } else if (type === 'collect') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(660, audioCtx.currentTime+0.07);
+    g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.15);
+    osc.start(); osc.stop(audioCtx.currentTime+0.15);
+  } else if (type === 'roar') {
+    const noise = audioCtx.createOscillator();
+    noise.type = 'sawtooth';
+    noise.frequency.setValueAtTime(80, audioCtx.currentTime);
+    noise.frequency.setValueAtTime(40, audioCtx.currentTime+0.3);
+    const nG = audioCtx.createGain();
+    nG.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    nG.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+1.5);
+    noise.connect(nG); nG.connect(audioCtx.destination);
+    noise.start(); noise.stop(audioCtx.currentTime+1.5);
+  } else if (type === 'cannon') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(2000, audioCtx.currentTime+0.5);
+    g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.6);
+    osc.start(); osc.stop(audioCtx.currentTime+0.6);
+  } else if (type === 'win') {
+    [0,0.1,0.2,0.35].forEach((t,i) => {
+      const o = audioCtx.createOscillator();
+      const gr = audioCtx.createGain();
+      o.frequency.value = [440,550,660,880][i];
+      gr.gain.setValueAtTime(0.15, audioCtx.currentTime+t);
+      gr.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+t+0.8);
+      o.connect(gr); gr.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime+t);
+      o.stop(audioCtx.currentTime+t+0.8);
+    });
+  } else if (type === 'damage') {
+    osc.type = 'square';
+    osc.frequency.value = 150;
+    g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.15);
+    osc.start(); osc.stop(audioCtx.currentTime+0.15);
+  } else if (type === 'gravity') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime+0.4);
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.4);
+    osc.start(); osc.stop(audioCtx.currentTime+0.4);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// E. TERRAIN + WATER
+// ═══════════════════════════════════════════════════════════
+function buildTerrain() {
+  // Island ground
+  const geo = new THREE.PlaneGeometry(ISLAND_R*2, ISLAND_R*2, 40, 40);
+  geo.rotateX(-Math.PI/2);
+  const pos = geo.attributes.position;
+  for (let i=0; i<pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const d = Math.sqrt(x*x + z*z);
+    const edge = Math.max(0, 1 - d/ISLAND_R);
+    // Some noise
+    const n = Math.sin(x*0.08)*Math.cos(z*0.08)*1.5
+            + Math.sin(x*0.2+z*0.15)*0.7
+            + Math.sin(x*0.4-z*0.3)*0.3;
+    pos.setY(i, n * edge * 0.4);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x1a1a12,
+    roughness: 0.95,
+    metalness: 0.0,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  mesh.name = 'terrain';
+  scene.add(mesh);
+
+  // Rock outcrops for decoration
+  const rockMat = new THREE.MeshStandardMaterial({color:0x252520,roughness:0.95,metalness:0.1});
+  for (let i=0; i<20; i++) {
+    const angle = Math.random()*Math.PI*2;
+    const r = 25 + Math.random()*40;
+    const x = Math.cos(angle)*r, z = Math.sin(angle)*r;
+    const s = 0.5 + Math.random()*2;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
+    rock.position.set(x, -0.3 + s*0.3, z);
+    rock.rotation.set(Math.random(), Math.random(), Math.random());
+    rock.receiveShadow = true;
+    scene.add(rock);
+  }
+
+  // Water plane (ocean)
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x0a1a3a, roughness:0.1, metalness:0.3, transparent:true, opacity:0.85
+  });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(800,800), waterMat);
+  water.rotateX(-Math.PI/2);
+  water.position.y = -2.5;
+  scene.add(water);
+
+  // Island edge ring (cliff)
+  const edgeGeo = new THREE.RingGeometry(ISLAND_R-2, ISLAND_R+8, 48);
+  edgeGeo.rotateX(-Math.PI/2);
+  const edgeMat = new THREE.MeshStandardMaterial({color:0x111108, roughness:1, side:THREE.DoubleSide});
+  const edge = new THREE.Mesh(edgeGeo, edgeMat);
+  edge.position.y = -2;
+  scene.add(edge);
+}
+
+// ═══════════════════════════════════════════════════════════
+// F. MATERIAL CACHE
+// ═══════════════════════════════════════════════════════════
+const matCache = {};
+function getBlockMat(type) {
+  if (matCache[type]) return matCache[type];
+  const d = MAT_DEFS[type];
+  const m = new THREE.MeshStandardMaterial({
+    color: d.color,
+    emissive: d.emissive,
+    emissiveIntensity: type===4 ? 0.5 : 0.1,
+    roughness: type===3 ? 0.4 : 0.85,
+    metalness: type===3 ? 0.6 : 0.05,
+    transparent: !!d.transparent,
+    opacity: d.transparent ? 0.6 : 1,
+  });
+  matCache[type] = m;
+  return m;
+}
+
+const ghostMats = {};
+function getGhostMat(type) {
+  if (ghostMats[type]) return ghostMats[type];
+  const d = MAT_DEFS[type];
+  const m = new THREE.MeshStandardMaterial({
+    color: d.color,
+    transparent:true, opacity:0.35,
+    depthWrite:false,
+  });
+  ghostMats[type] = m;
+  return m;
+}
+
+// ═══════════════════════════════════════════════════════════
+// G. CANNON
+// ═══════════════════════════════════════════════════════════
+let cannonGroup, cannonChargeLight, cannonBarrel;
+
+function buildCannon() {
+  cannonGroup = new THREE.Group();
+
+  const baseMat = new THREE.MeshStandardMaterial({
+    color:0x2a2a2a, metalness:0.8, roughness:0.3
+  });
+  const glowMat = new THREE.MeshStandardMaterial({
+    color:0xffcc00, emissive:0xffaa00, emissiveIntensity:1,
+    metalness:0.9, roughness:0.2
+  });
+
+  // Base platform
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(4.5,5,1.5,8), baseMat);
+  base.receiveShadow = true;
+  cannonGroup.add(base);
+
+  // Middle ring
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.5,0.4,8,12), glowMat);
+  ring.rotation.x = Math.PI/2;
+  ring.position.y = 1.5;
+  cannonGroup.add(ring);
+
+  // Barrel support
+  const support = new THREE.Mesh(new THREE.CylinderGeometry(0.6,0.8,3,8), baseMat);
+  support.position.y = 2.5;
+  cannonGroup.add(support);
+
+  // Barrel
+  cannonBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.7,5,8), glowMat);
+  cannonBarrel.rotation.x = -Math.PI/8;
+  cannonBarrel.position.y = 5;
+  cannonGroup.add(cannonBarrel);
+
+  // Muzzle
+  const muzzle = new THREE.Mesh(new THREE.ConeGeometry(0.9,1.2,8), baseMat);
+  muzzle.position.set(0, 7.4, -0.8);
+  muzzle.rotation.x = -Math.PI/8;
+  cannonGroup.add(muzzle);
+
+  // Energy core
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1.2,12,12), new THREE.MeshStandardMaterial({
+    color:0xffff00, emissive:0xffaa00, emissiveIntensity:2,
+    transparent:true, opacity:0.85
+  }));
+  core.position.y = 2.8;
+  cannonGroup.add(core);
+
+  // Pillar extensions
+  for (let i=0; i<3; i++) {
+    const a = (i/3)*Math.PI*2;
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,4,6), baseMat);
+    p.position.set(Math.cos(a)*3, 2, Math.sin(a)*3);
+    cannonGroup.add(p);
+  }
+
+  cannonGroup.position.set(0, 0, 0);
+  cannonGroup.castShadow = true;
+  scene.add(cannonGroup);
+
+  // Charge light
+  cannonChargeLight = new THREE.PointLight(0xffaa00, 4, 25);
+  cannonChargeLight.position.set(0, 6, 0);
+  scene.add(cannonChargeLight);
+}
+
+// ═══════════════════════════════════════════════════════════
+// H. RESOURCE NODES
+// ═══════════════════════════════════════════════════════════
+function spawnResources() {
+  // Trees (wood)
+  const trunkMat = new THREE.MeshStandardMaterial({color:0x4a2c0a,roughness:0.95});
+  const leafMat  = new THREE.MeshStandardMaterial({color:0x1a4a0a,roughness:0.9, emissive:0x0a2005, emissiveIntensity:0.3});
+  const glowMat  = new THREE.MeshStandardMaterial({color:0xffcc44, emissive:0xffaa00, emissiveIntensity:1, transparent:true,opacity:0.7});
+
+  for (let i=0; i<30; i++) {
+    const angle = Math.random()*Math.PI*2;
+    const r = 15 + Math.random()*50;
+    const x = Math.cos(angle)*r, z = Math.sin(angle)*r;
+    if (Math.abs(x)<8 && Math.abs(z)<8) continue; // clear area around cannon
+    const grp = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.3,2.5,6), trunkMat);
+    trunk.position.y = 1.25; trunk.castShadow=true;
+    grp.add(trunk);
+    const leaves = new THREE.Mesh(new THREE.SphereGeometry(1.2,7,7), leafMat);
+    leaves.position.y = 3; leaves.castShadow=true;
+    grp.add(leaves);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.4,6,6), glowMat);
+    glow.position.y = 3;
+    grp.add(glow);
+    grp.position.set(x, 0, z);
+    scene.add(grp);
+    G.resNodes.push({ group:grp, type:'wood', amount:8, x, z, glow });
+  }
+
+  // Rocks (stone)
+  const rockMat = new THREE.MeshStandardMaterial({color:0x6a6a6a,roughness:0.95,metalness:0.05, emissive:0x2a2a44, emissiveIntensity:0.3});
+  for (let i=0; i<20; i++) {
+    const angle = Math.random()*Math.PI*2;
+    const r = 10 + Math.random()*55;
+    const x = Math.cos(angle)*r, z = Math.sin(angle)*r;
+    if (Math.abs(x)<8 && Math.abs(z)<8) continue;
+    const grp = new THREE.Group();
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0+Math.random()*0.7, 0), rockMat);
+    rock.position.y = 0.5; rock.castShadow=true;
+    rock.rotation.set(Math.random(),Math.random(),Math.random());
+    grp.add(rock);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.35,6,6), new THREE.MeshStandardMaterial({
+      color:0x8888ff,emissive:0x4444ff,emissiveIntensity:1,transparent:true,opacity:0.6
+    }));
+    glow.position.y = 1.5;
+    grp.add(glow);
+    grp.position.set(x, 0, z);
+    scene.add(grp);
+    G.resNodes.push({ group:grp, type:'stone', amount:6, x, z, glow });
+  }
+
+  // Metal scraps
+  const metalMat = new THREE.MeshStandardMaterial({color:0x4488aa,roughness:0.4,metalness:0.8,emissive:0x002244,emissiveIntensity:0.6});
+  for (let i=0; i<15; i++) {
+    const angle = Math.random()*Math.PI*2;
+    const r = 12 + Math.random()*45;
+    const x = Math.cos(angle)*r, z = Math.sin(angle)*r;
+    if (Math.abs(x)<10 && Math.abs(z)<10) continue;
+    const grp = new THREE.Group();
+    for (let j=0; j<3; j++) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.3+Math.random()*0.4, 0.1+Math.random()*0.3, 0.3+Math.random()*0.4), metalMat);
+      s.position.set((Math.random()-0.5)*1.5, 0.1+j*0.1, (Math.random()-0.5)*1.5);
+      s.rotation.set(Math.random()*0.5, Math.random()*Math.PI, Math.random()*0.5);
+      s.castShadow=true;
+      grp.add(s);
+    }
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.3,6,6), new THREE.MeshStandardMaterial({
+      color:0x44aaff,emissive:0x0066ff,emissiveIntensity:1,transparent:true,opacity:0.7
+    }));
+    glow.position.y = 0.8;
+    grp.add(glow);
+    grp.position.set(x, 0, z);
+    scene.add(grp);
+    G.resNodes.push({ group:grp, type:'metal', amount:4, x, z, glow });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// I. KAIJU
+// ═══════════════════════════════════════════════════════════
+let kaijuGroup = null;
+let kaijuLeg1, kaijuLeg2, kaijuArm1, kaijuArm2, kaijuHead;
+let kaijuWalkAnim = 0;
+
+function buildKaiju() {
+  kaijuGroup = new THREE.Group();
+
+  const lavaMat = new THREE.MeshStandardMaterial({
+    color:0xCC3300, emissive:0xFF3300, emissiveIntensity:0.7,
+    roughness:0.8, metalness:0.0
+  });
+  const darkMat = new THREE.MeshStandardMaterial({
+    color:0x220800, emissive:0x440a00, emissiveIntensity:0.3,
+    roughness:0.95
+  });
+  const eyeMat = new THREE.MeshStandardMaterial({
+    color:0xffff00, emissive:0xffcc00, emissiveIntensity:3
+  });
+
+  // Torso
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(4,6,3), lavaMat);
+  torso.position.y = 6;
+  torso.castShadow=true;
+  kaijuGroup.add(torso);
+
+  // Head
+  kaijuHead = new THREE.Mesh(new THREE.BoxGeometry(3,2.5,2.5), lavaMat);
+  kaijuHead.position.y = 10.2;
+  kaijuHead.castShadow=true;
+  kaijuGroup.add(kaijuHead);
+
+  // Eyes
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.3,6,6), eyeMat);
+  const eyeR = eyeL.clone();
+  eyeL.position.set(-0.7,10.3,-1.3); eyeR.position.set(0.7,10.3,-1.3);
+  kaijuGroup.add(eyeL, eyeR);
+
+  // Horns
+  const hornMat = new THREE.MeshStandardMaterial({color:0x881100,emissive:0x220500,emissiveIntensity:0.5,roughness:0.7});
+  const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.25,1.5,6), hornMat);
+  const hornR = hornL.clone();
+  hornL.position.set(-1,11.5,0); hornL.rotation.z=0.3;
+  hornR.position.set( 1,11.5,0); hornR.rotation.z=-0.3;
+  kaijuGroup.add(hornL, hornR);
+
+  // Arms
+  kaijuArm1 = new THREE.Mesh(new THREE.BoxGeometry(1.5,5,1.5), lavaMat);
+  kaijuArm1.position.set(-3,5.5,0);
+  kaijuArm1.castShadow=true;
+  kaijuGroup.add(kaijuArm1);
+
+  kaijuArm2 = new THREE.Mesh(new THREE.BoxGeometry(1.5,5,1.5), lavaMat);
+  kaijuArm2.position.set(3,5.5,0);
+  kaijuArm2.castShadow=true;
+  kaijuGroup.add(kaijuArm2);
+
+  // Claws
+  const clawMat = new THREE.MeshStandardMaterial({color:0xff8800,emissive:0xff4400,emissiveIntensity:0.9,roughness:0.4});
+  [-2.8,3.2].forEach((cx,i) => {
+    for(let j=0;j<3;j++){
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.2,0.8,4), clawMat);
+      c.position.set(cx + (j-1)*0.3, 3, -0.5);
+      c.rotation.x=-0.4;
+      kaijuGroup.add(c);
+    }
+  });
+
+  // Legs
+  kaijuLeg1 = new THREE.Mesh(new THREE.BoxGeometry(1.8,5,2), darkMat);
+  kaijuLeg1.position.set(-1.2,2.5,0.5);
+  kaijuLeg1.castShadow=true;
+  kaijuGroup.add(kaijuLeg1);
+
+  kaijuLeg2 = new THREE.Mesh(new THREE.BoxGeometry(1.8,5,2), darkMat);
+  kaijuLeg2.position.set( 1.2,2.5,0.5);
+  kaijuLeg2.castShadow=true;
+  kaijuGroup.add(kaijuLeg2);
+
+  // Tail
+  const tailParts = 5;
+  for(let i=0;i<tailParts;i++){
+    const s = 1-(i/tailParts)*0.7;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(s*1.5, s*1.5, s*1.5), i%2===0?lavaMat:darkMat);
+    t.position.set(0, 4+i*0.5, 2.5+i*1.2);
+    t.castShadow=true;
+    kaijuGroup.add(t);
+  }
+
+  // Spine spikes
+  for(let i=0;i<4;i++){
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.3,1.5,6), clawMat);
+    spike.position.set(0, 9.5-i*1.2, 1.2);
+    spike.rotation.x = Math.PI;
+    kaijuGroup.add(spike);
+  }
+
+  // Internal glow
+  const innerGlow = new THREE.PointLight(0xFF3300, 4, 15);
+  innerGlow.position.y = 6;
+  kaijuGroup.add(innerGlow);
+
+  kaijuGroup.position.set(0, 0, -60); // spawn at far end
+  kaijuGroup.scale.set(0, 0, 0);      // hidden at start
+  kaijuGroup.visible = false;
+  scene.add(kaijuGroup);
+}
+
+// ═══════════════════════════════════════════════════════════
+// J. BUILDING SYSTEM
+// ═══════════════════════════════════════════════════════════
+const blockGeo = new THREE.BoxGeometry(GRID, GRID, GRID);
+const raycaster = new THREE.Raycaster();
+let ghostBlock = null;
+
+function getGhostBlock() {
+  if (ghostBlock) {
+    ghostBlock.material = getGhostMat(G.selectedMat);
+    return ghostBlock;
+  }
+  ghostBlock = new THREE.Mesh(blockGeo, getGhostMat(G.selectedMat));
+  ghostBlock.visible = false;
+  scene.add(ghostBlock);
+  return ghostBlock;
+}
+
+function blockKey(x, y, z) {
+  return `${x},${y},${z}`;
+}
+
+function snapToGrid(v) {
+  return Math.round(v / GRID) * GRID;
+}
+
+function getBuildableObjects() {
+  const objs = [];
+  scene.traverse(o => {
+    if (o.isMesh && (o.name === 'terrain' || o.userData.isBlock)) objs.push(o);
+  });
+  return objs;
+}
+
+function tryPlaceBlock() {
+  if (!G.locked) return;
+  const def = MAT_DEFS[G.selectedMat];
+  const res = G.resources;
+  // Check resources
+  for (const [k, n] of Object.entries(def.cost)) {
+    if ((res[k]||0) < n) { showNotif(`Sin ${k === 'wood' ? 'madera' : k === 'stone' ? 'piedra' : 'metal'}!`, '#ff4444'); return; }
+  }
+
+  const center = new THREE.Vector2(0, 0);
+  raycaster.setFromCamera(center, camera);
+  const hits = raycaster.intersectObjects(getBuildableObjects(), false);
+  if (!hits.length) return;
+  const hit = hits[0];
+  if (hit.distance > BUILD_REACH) return;
+
+  const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  const p = hit.point.clone().addScaledVector(n, GRID * 0.5 + 0.01);
+  const gx = snapToGrid(p.x), gy = snapToGrid(p.y), gz = snapToGrid(p.z);
+  if (gy < 0) return; // below ground
+  if (gy > GRID * 20) return; // too high
+
+  // Check player overlap
+  const bp = new THREE.Vector3(gx, gy, gz);
+  if (bp.distanceTo(G.pBody) < GRID * 1.5) return;
+
+  const key = blockKey(gx, gy, gz);
+  if (G.blocks[key]) return;
+
+  // Deduct cost
+  for (const [k, n2] of Object.entries(def.cost)) res[k] -= n2;
+
+  const mesh = new THREE.Mesh(blockGeo, getBlockMat(G.selectedMat).clone());
+  mesh.position.set(gx, gy, gz);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.isBlock = true;
+  scene.add(mesh);
+
+  G.blocks[key] = { mesh, hp: def.hp, maxHp: def.hp, type: G.selectedMat };
+  G.blocksPlaced++;
+  G.totalBlocksPlaced++;
+  playSound('place');
+}
+
+function tryRemoveBlock() {
+  if (!G.locked) return;
+  const center = new THREE.Vector2(0, 0);
+  raycaster.setFromCamera(center, camera);
+  const hits = raycaster.intersectObjects(getBuildableObjects(), false);
+  if (!hits.length) return;
+  const hit = hits[0];
+  if (!hit.object.userData.isBlock) return;
+  if (hit.distance > BUILD_REACH) return;
+
+  const mesh = hit.object;
+  const key = Object.keys(G.blocks).find(k => G.blocks[k].mesh === mesh);
+  if (!key) return;
+
+  spawnParticles(mesh.position, G.blocks[key].type, 5);
+  scene.remove(mesh);
+  delete G.blocks[key];
+  G.blocksPlaced--;
+}
+
+function gravityHammer() {
+  if (!G.locked || G.gravHammerCool > 0) return;
+  if (!kaijuGroup || !kaijuGroup.visible) return;
+
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const dist = kaijuGroup.position.distanceTo(G.pBody);
+  if (dist > 20) { showNotif('El Kaiju está muy lejos', '#ffaa00'); return; }
+
+  // Push kaiju away from player
+  const pushDir = kaijuGroup.position.clone().sub(G.pBody).normalize();
+  kaijuGroup.position.addScaledVector(pushDir, 8);
+  // Also damage Kaiju
+  damageKaiju(50 + G.kaijuPhase*20);
+  G.gravHammerCool = 8; // 8 second cooldown
+  playSound('gravity');
+  G.shakeTimer = 0.3; G.shakeAmt = 0.1;
+  showNotif('💥 Martillo de gravedad', '#44aaff');
+}
+
+// Ghost block preview update
+function updateGhostBlock() {
+  const ghost = getGhostBlock();
+  const center = new THREE.Vector2(0, 0);
+  raycaster.setFromCamera(center, camera);
+  const hits = raycaster.intersectObjects(getBuildableObjects(), false);
+  if (!hits.length || hits[0].distance > BUILD_REACH) {
+    ghost.visible = false;
+    document.getElementById('xhair').className = '';
+    return;
+  }
+  const hit = hits[0];
+  if (!hit.object.userData.isBlock && hit.object.name !== 'terrain') {
+    ghost.visible = false;
+    return;
+  }
+  const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  const p = hit.point.clone().addScaledVector(n, GRID*0.5+0.01);
+  const gx = snapToGrid(p.x), gy = snapToGrid(p.y), gz = snapToGrid(p.z);
+  if (gy < 0) { ghost.visible = false; return; }
+  ghost.position.set(gx, gy, gz);
+  ghost.material = getGhostMat(G.selectedMat);
+  ghost.visible = true;
+  document.getElementById('xhair').className = 'build';
+}
+
+// ═══════════════════════════════════════════════════════════
+// K. PARTICLES
+// ═══════════════════════════════════════════════════════════
+function spawnParticles(pos, type, count = 12) {
+  const d = MAT_DEFS[type] || MAT_DEFS[1];
+  const mat = new THREE.MeshStandardMaterial({
+    color: d.color, emissive: d.color, emissiveIntensity: 0.5
+  });
+  for (let i=0; i<count; i++) {
+    const size = 0.1 + Math.random()*0.25;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(size,size,size), mat);
+    mesh.position.copy(pos);
+    scene.add(mesh);
+    const v = new THREE.Vector3(
+      (Math.random()-0.5)*8,
+      Math.random()*8+2,
+      (Math.random()-0.5)*8
+    );
+    G.particles.push({ mesh, vel:v, life:1.0, maxLife:1.0 });
+  }
+}
+
+function spawnLavaParticles(pos, count = 6) {
+  const mat = new THREE.MeshStandardMaterial({color:0xff4400,emissive:0xff2200,emissiveIntensity:2,transparent:true});
+  for (let i=0; i<count; i++) {
+    const size = 0.2 + Math.random()*0.4;
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(size,4,4), mat.clone());
+    mesh.position.copy(pos).add(new THREE.Vector3((Math.random()-0.5)*4, 0, (Math.random()-0.5)*4));
+    scene.add(mesh);
+    const v = new THREE.Vector3(
+      (Math.random()-0.5)*5,
+      Math.random()*10+3,
+      (Math.random()-0.5)*5
+    );
+    G.particles.push({ mesh, vel:v, life:1.5, maxLife:1.5, lava:true });
+  }
+}
+
+function spawnChargeParticles(pos) {
+  const mat = new THREE.MeshStandardMaterial({color:0xffee00,emissive:0xffcc00,emissiveIntensity:2,transparent:true});
+  for (let i=0; i<4; i++) {
+    const size = 0.15+Math.random()*0.2;
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(size,4,4), mat.clone());
+    mesh.position.copy(pos);
+    scene.add(mesh);
+    const v = new THREE.Vector3((Math.random()-0.5)*3, Math.random()*5+2, (Math.random()-0.5)*3);
+    G.particles.push({ mesh, vel:v, life:0.8, maxLife:0.8, charge:true });
+  }
+}
+
+function updateParticles(dt) {
+  for (let i=G.particles.length-1; i>=0; i--) {
+    const p = G.particles[i];
+    p.life -= dt;
+    if (p.life <= 0) {
+      scene.remove(p.mesh);
+      G.particles.splice(i,1);
+      continue;
+    }
+    p.vel.y += GRAVITY * dt * 0.5;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    const t = p.life/p.maxLife;
+    p.mesh.material.opacity = t;
+    p.mesh.scale.setScalar(t * 0.8 + 0.2);
+    if (p.mesh.position.y < -1) { scene.remove(p.mesh); G.particles.splice(i,1); }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// L. KAIJU LOGIC
+// ═══════════════════════════════════════════════════════════
+function activateKaiju(phase) {
+  G.kaijuPhase = phase;
+  kaijuGroup.visible = true;
+
+  const configs = {
+    1: { scale:0.45, hp:600,  speed:3.5, dmgBlock:8,  dmgPlayer:4,  dmgCannon:3  },
+    2: { scale:0.75, hp:1000, speed:5.5, dmgBlock:18, dmgPlayer:8,  dmgCannon:7  },
+    3: { scale:1.0,  hp:2000, speed:8,   dmgBlock:35, dmgPlayer:15, dmgCannon:15 },
+  };
+  const cfg = configs[phase];
+  G.kaijuHP    = cfg.hp;
+  G.kaijuMaxHP = cfg.hp;
+  G.kaijuCfg   = cfg;
+  kaijuGroup.scale.set(cfg.scale, cfg.scale, cfg.scale);
+  kaijuLight.intensity = phase * 2;
+
+  playSound('roar');
+  G.shakeTimer = 1.2; G.shakeAmt = phase===3 ? 0.3 : 0.15;
+
+  document.getElementById('kaiju-hud').classList.add('active');
+  const labels = {1:'Larva 🐾', 2:'Adulto ☠️', 3:'ALFA 💀'};
+  document.getElementById('kaiju-phase-label').textContent = labels[phase];
+
+  // Flash
+  const flash = document.getElementById('kaiju-grow-flash');
+  flash.style.background = '#ff440066';
+  setTimeout(()=>{ flash.style.background='#ff440000'; }, 800);
+}
+
+function updateKaiju(dt) {
+  if (!kaijuGroup || !kaijuGroup.visible || G.kaijuPhase === 0) return;
+  if (G.kaijuHP <= 0) return;
+
+  const cfg = G.kaijuCfg;
+  const target = CANNON_POS.clone();
+
+  // Direction to cannon
+  const dir = target.clone().sub(kaijuGroup.position);
+  dir.y = 0;
+  const dist = dir.length();
+  dir.normalize();
+
+  // Move toward cannon
+  kaijuGroup.position.addScaledVector(dir, cfg.speed * dt);
+
+  // Face direction
+  if (dir.length() > 0.001) {
+    const angle = Math.atan2(dir.x, dir.z);
+    kaijuGroup.rotation.y = angle;
+  }
+
+  // Walk animation
+  kaijuWalkAnim += dt * cfg.speed * 1.5;
+  if (kaijuLeg1) kaijuLeg1.rotation.x = Math.sin(kaijuWalkAnim) * 0.5;
+  if (kaijuLeg2) kaijuLeg2.rotation.x = -Math.sin(kaijuWalkAnim) * 0.5;
+  if (kaijuArm1) kaijuArm1.rotation.x = -Math.sin(kaijuWalkAnim) * 0.3;
+  if (kaijuArm2) kaijuArm2.rotation.x = Math.sin(kaijuWalkAnim) * 0.3;
+
+  // Head bob
+  if (kaijuHead) kaijuHead.position.y = 10.2 + Math.sin(kaijuWalkAnim*2)*0.2;
+
+  // Lava particles periodically
+  if (Math.random() < 0.05) {
+    spawnLavaParticles(kaijuGroup.position.clone().add(new THREE.Vector3(0,4,0)));
+  }
+
+  // Kaiju light follows
+  kaijuLight.position.copy(kaijuGroup.position).add(new THREE.Vector3(0,6,0));
+
+  // Damage blocks in range
+  const kRadius = kaijuGroup.scale.x * 4.5;
+  for (const key in G.blocks) {
+    const b = G.blocks[key];
+    const bd = b.mesh.position.distanceTo(kaijuGroup.position);
+    if (bd < kRadius + 1.5) {
+      b.hp -= cfg.dmgBlock * dt;
+      // Color shift as damaged
+      const t = b.hp / b.maxHp;
+      b.mesh.material.color.set(new THREE.Color(MAT_DEFS[b.type].color).lerp(new THREE.Color(0xff2200), 1-t));
+      if (b.hp <= 0) {
+        spawnParticles(b.mesh.position, b.type, 8);
+        playSound('destroy');
+        scene.remove(b.mesh);
+        delete G.blocks[key];
+        G.blocksPlaced--;
+        G.shakeTimer = 0.2; G.shakeAmt = 0.08;
+      }
+    }
+  }
+
+  // Damage cannon if close
+  if (kaijuGroup.position.distanceTo(CANNON_POS) < kRadius + 5) {
+    G.cannonHP -= cfg.dmgCannon * dt;
+    cannonLight.intensity = 2 + Math.sin(Date.now()*0.02)*2;
+    if (G.cannonHP <= 0) {
+      G.cannonHP = 0;
+      endGame(false);
+    }
+  }
+
+  // Damage player if close
+  const playerDist = kaijuGroup.position.distanceTo(G.pBody);
+  if (playerDist < kRadius + 2.5) {
+    damagePlayer(cfg.dmgPlayer * dt);
+  }
+}
+
+function damageKaiju(amt) {
+  G.kaijuHP -= amt;
+  if (G.kaijuHP < 0) G.kaijuHP = 0;
+  const t = G.kaijuHP / G.kaijuMaxHP;
+  document.getElementById('kaiju-hp-fill').style.width = (t*100)+'%';
+}
+
+// ═══════════════════════════════════════════════════════════
+// M. PLAYER
+// ═══════════════════════════════════════════════════════════
+function setupPlayer() {
+  // Pointer lock
+  canvas.addEventListener('click', () => {
+    if (!G.running) return;
+    canvas.requestPointerLock();
+  });
+  document.addEventListener('pointerlockchange', () => {
+    G.locked = document.pointerLockElement === canvas;
+  });
+  document.addEventListener('mousemove', e => {
+    if (!G.locked) return;
+    const sens = 0.002;
+    G.yaw   -= e.movementX * sens;
+    G.pitch -= e.movementY * sens;
+    G.pitch  = Math.max(-Math.PI/2+0.05, Math.min(Math.PI/2-0.05, G.pitch));
+  });
+  document.addEventListener('mousedown', e => {
+    if (!G.locked || !G.running) return;
+    if (e.button === 0) tryPlaceBlock();
+    if (e.button === 2) tryRemoveBlock();
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    G.keys[e.code] = true;
+    if (!G.running) return;
+    if (e.code === 'Digit1') G.selectedMat=1;
+    if (e.code === 'Digit2') G.selectedMat=2;
+    if (e.code === 'Digit3') G.selectedMat=3;
+    if (e.code === 'Digit4') G.selectedMat=4;
+    if (e.code === 'Digit5') G.selectedMat=5;
+    if (e.code === 'KeyF')   tryChargeCannon();
+    if (e.code === 'KeyR')   gravityHammer();
+    if (e.code === 'Space' && G.onGround) {
+      G.velY = JUMP_SPEED;
+      G.onGround = false;
+    }
+    updateMatBar();
+  });
+  document.addEventListener('keyup', e => { G.keys[e.code] = false; });
+}
+
+function updatePlayer(dt) {
+  // Camera rotation
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = G.yaw;
+  camera.rotation.x = G.pitch;
+
+  // Movement
+  const fwd = new THREE.Vector3(-Math.sin(G.yaw), 0, -Math.cos(G.yaw));
+  const right = new THREE.Vector3(Math.cos(G.yaw), 0, -Math.sin(G.yaw));
+  const speed = MOVE_SPEED;
+
+  let mv = new THREE.Vector3();
+  if (G.keys['KeyW'] || G.keys['ArrowUp'])    mv.addScaledVector(fwd, speed);
+  if (G.keys['KeyS'] || G.keys['ArrowDown'])  mv.addScaledVector(fwd, -speed);
+  if (G.keys['KeyA'] || G.keys['ArrowLeft'])  mv.addScaledVector(right, -speed);
+  if (G.keys['KeyD'] || G.keys['ArrowRight']) mv.addScaledVector(right, speed);
+
+  G.velX = mv.x;
+  G.velZ = mv.z;
+
+  // Gravity
+  if (!G.onGround) G.velY += GRAVITY * dt;
+  else if (G.velY < 0) G.velY = 0;
+
+  // Cooldown
+  if (G.gravHammerCool > 0) G.gravHammerCool -= dt;
+
+  // Move
+  G.pBody.x += G.velX * dt;
+  G.pBody.z += G.velZ * dt;
+  G.pBody.y += G.velY * dt;
+
+  // Ground check (simplified flat ground at y=0 with slight terrain)
+  const groundY = getGroundY(G.pBody.x, G.pBody.z);
+  if (G.pBody.y < groundY + PLAYER_H) {
+    G.pBody.y = groundY + PLAYER_H;
+    G.velY = 0;
+    G.onGround = true;
+  } else {
+    G.onGround = false;
+  }
+
+  // Block collision (simple push out)
+  playerBlockCollision();
+
+  // Island bounds
+  const d = Math.sqrt(G.pBody.x*G.pBody.x + G.pBody.z*G.pBody.z);
+  if (d > ISLAND_R - 2) {
+    const a = Math.atan2(G.pBody.z, G.pBody.x);
+    G.pBody.x = Math.cos(a)*(ISLAND_R-2);
+    G.pBody.z = Math.sin(a)*(ISLAND_R-2);
+  }
+
+  // Camera shake
+  let shakeX=0, shakeY=0;
+  if (G.shakeTimer > 0) {
+    G.shakeTimer -= dt;
+    shakeX = (Math.random()-0.5)*G.shakeAmt;
+    shakeY = (Math.random()-0.5)*G.shakeAmt;
+  }
+
+  camera.position.set(G.pBody.x + shakeX, G.pBody.y + shakeY, G.pBody.z);
+
+  // Auto-collect resources
+  autoCollect();
+
+  // Check near cannon
+  const distToCannon = G.pBody.distanceTo(CANNON_POS);
+  G.nearCannon = distToCannon < CANNON_REACH;
+  document.getElementById('interact-prompt').style.display = G.nearCannon ? 'block' : 'none';
+}
+
+function getGroundY(x, z) {
+  // Approximate terrain height (flat mostly)
+  const r = Math.sqrt(x*x+z*z);
+  if (r > ISLAND_R-5) return -2;
+  const n = Math.sin(x*0.08)*Math.cos(z*0.08)*1.5 + Math.sin(x*0.2+z*0.15)*0.7;
+  const edge = Math.max(0, 1-r/ISLAND_R);
+  return n * edge * 0.4;
+}
+
+function playerBlockCollision() {
+  // Push player out of blocks
+  for (const key in G.blocks) {
+    const b = G.blocks[key];
+    const bp = b.mesh.position;
+    const hw = GRID*0.5 + 0.4; // half-width + player radius
+    const hh = GRID*0.5;
+    const dx = G.pBody.x - bp.x;
+    const dy = G.pBody.y - PLAYER_H*0.5 - bp.y;
+    const dz = G.pBody.z - bp.z;
+    if (Math.abs(dx)<hw+0.1 && Math.abs(dy)<hh+PLAYER_H*0.5+0.1 && Math.abs(dz)<hw+0.1) {
+      // Push out on shortest axis
+      const ox = hw - Math.abs(dx);
+      const oz = hw - Math.abs(dz);
+      if (ox < oz) G.pBody.x += Math.sign(dx)*ox;
+      else         G.pBody.z += Math.sign(dz)*oz;
+    }
+  }
+}
+
+function autoCollect() {
+  for (let i=G.resNodes.length-1; i>=0; i--) {
+    const n = G.resNodes[i];
+    const dx = G.pBody.x - n.x, dz = G.pBody.z - n.z;
+    const d = Math.sqrt(dx*dx+dz*dz);
+    if (d < COL_REACH) {
+      G.resources[n.type] = Math.min(999, G.resources[n.type] + n.amount);
+      showNotif(`+${n.amount} ${n.type==='wood'?'🪵 Madera':n.type==='stone'?'🪨 Piedra':'⚙️ Metal'}`, '#88ff88');
+      playSound('collect');
+      scene.remove(n.group);
+      G.resNodes.splice(i, 1);
+    }
+  }
+}
+
+function damagePlayer(amt) {
+  const now = Date.now()/1000;
+  if (now - G.lastDmgTime < 0.2) return;
+  G.lastDmgTime = now;
+  G.playerHP -= amt;
+  if (G.playerHP <= 0) {
+    G.playerHP = 0;
+    G.deaths++;
+    if (G.deaths >= 3) {
+      endGame(false);
+    } else {
+      // Respawn
+      G.playerHP = G.playerMaxHP;
+      G.pBody.set(0, PLAYER_H, 25);
+      showNotif(`¡Derribado! Vidas: ${3-G.deaths} restantes`, '#ff4444');
+    }
+  }
+  // Visual feedback
+  const flash = document.getElementById('damage-flash');
+  flash.style.background = '#ff000044';
+  setTimeout(() => { flash.style.background = '#ff000000'; }, 150);
+  playSound('damage');
+}
+
+// ═══════════════════════════════════════════════════════════
+// N. CANNON CHARGE
+// ═══════════════════════════════════════════════════════════
+function tryChargeCannon() {
+  if (!G.nearCannon) { showNotif('Acércate al cañón primero', '#ffaa00'); return; }
+  const r = G.resources;
+  if (r.wood<5 || r.stone<5 || r.metal<5) {
+    showNotif('Necesitas 5🪵 5🪨 5⚙️', '#ff4444'); return;
+  }
+  r.wood -= 5; r.stone -= 5; r.metal -= 5;
+  G.cannonCharge = Math.min(100, G.cannonCharge + 8);
+  spawnChargeParticles(new THREE.Vector3(0, 5, 0));
+  playSound('cannon');
+  showNotif('+8% carga ⚡', '#ffee00');
+  if (G.cannonCharge >= 100) endGame(true);
+}
+
+// ═══════════════════════════════════════════════════════════
+// O. GAME PHASES
+// ═══════════════════════════════════════════════════════════
+function updateGamePhase(dt) {
+  G.timeLeft -= dt;
+  if (G.timeLeft <= 0) { G.timeLeft=0; endGame(false); return; }
+
+  const elapsed = GAME_TIME - G.timeLeft;
+
+  // Auto-charge cannon
+  const baseCharge = 0.06; // % per second
+  // Faster if player is near cannon
+  const bonus = G.nearCannon ? 0.04 : 0;
+  G.cannonCharge = Math.min(100, G.cannonCharge + (baseCharge + bonus) * dt);
+  if (G.cannonCharge >= 100) { endGame(true); return; }
+
+  // Cannon light pulse
+  cannonChargeLight.intensity = 3 + Math.sin(Date.now()*0.003) * 1.5 + (G.cannonCharge/100)*3;
+
+  // Phase transitions
+  if (elapsed >= 180 && G.gamePhase < 2) {
+    G.gamePhase = 2;
+    announce('⚡ FASE: CONSTRUCCIÓN', 4000);
+    setPhaseBadge('CONSTRUCCIÓN', false);
+  }
+  if (elapsed >= 180 && G.kaijuPhase === 0) {
+    activateKaiju(1);
+    announce('🔥 ¡KAIJU DETECTADO!', 3000);
+  }
+  if (elapsed >= 480 && G.kaijuPhase < 2) {
+    G.kaijuPhase = 2; // force
+    activateKaiju(2);
+    announce('💀 ¡KAIJU ADULTO!', 3500);
+  }
+  if (elapsed >= 900 && G.gamePhase < 3) {
+    G.gamePhase = 3;
+    announce('🚨 FASE: ASEDIO TOTAL', 5000);
+    setPhaseBadge('ASEDIO ⚡', true);
+  }
+  if (elapsed >= 900 && G.kaijuPhase < 3) {
+    activateKaiju(3);
+    announce('☠️ ¡KAIJU ALFA DESPERTÓ!', 5000);
+  }
+  if (G.timeLeft <= 120 && G.gamePhase < 4) {
+    G.gamePhase = 4;
+    announce('⚠️ ¡TODO O NADA!', 6000);
+  }
+
+  // Respawn resources if depleted
+  if (G.resNodes.length < 5 && Math.random() < 0.002) {
+    spawnExtraResource();
+  }
+}
+
+function spawnExtraResource() {
+  const types = ['wood','stone','metal'];
+  const type = types[Math.floor(Math.random()*3)];
+  const angle = Math.random()*Math.PI*2;
+  const r = 20+Math.random()*40;
+  const x = Math.cos(angle)*r, z = Math.sin(angle)*r;
+  const g2 = new THREE.Group();
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: type==='wood'?0xffcc44:type==='stone'?0x8888ff:0x44aaff,
+    emissive: type==='wood'?0xffaa00:type==='stone'?0x4444ff:0x0066ff,
+    emissiveIntensity:1, transparent:true, opacity:0.8
+  });
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.5,6,6), glowMat);
+  glow.position.y = 1;
+  g2.add(glow);
+  g2.position.set(x, 0, z);
+  scene.add(g2);
+  G.resNodes.push({ group:g2, type, amount:6, x, z, glow });
+}
+
+function setPhaseBadge(text, siege) {
+  const badge = document.getElementById('phase-badge');
+  badge.textContent = 'FASE: ' + text;
+  badge.className = siege ? 'siege' : '';
+}
+
+function announce(text, duration) {
+  const el = document.getElementById('phase-announce');
+  const txt = document.getElementById('phase-announce-text');
+  txt.textContent = text;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display='none'; }, duration);
+}
+
+// ═══════════════════════════════════════════════════════════
+// P. HUD
+// ═══════════════════════════════════════════════════════════
+function buildMatBar() {
+  const bar = document.getElementById('mat-bar');
+  bar.innerHTML = '';
+  for (let i=1; i<=5; i++) {
+    const d = MAT_DEFS[i];
+    const slot = document.createElement('div');
+    slot.className = 'mat-slot' + (i===G.selectedMat?' active':'');
+    slot.id = `mat-${i}`;
+    slot.innerHTML = `<div class="key">${i}</div><div class="mat-color" style="background:${MAT_COLORS_HEX[i]}"></div><div>${d.name.slice(0,5)}</div>`;
+    bar.appendChild(slot);
+  }
+}
+
+function updateMatBar() {
+  for (let i=1; i<=5; i++) {
+    const el = document.getElementById(`mat-${i}`);
+    if (el) el.className = 'mat-slot' + (i===G.selectedMat?' active':'');
+  }
+}
+
+let lastHudUpdate = 0;
+function updateHUD() {
+  const now = Date.now();
+  if (now - lastHudUpdate < 60) return; // ~16fps HUD
+  lastHudUpdate = now;
+
+  // Timer
+  const m = Math.floor(G.timeLeft/60);
+  const s = Math.floor(G.timeLeft%60);
+  const timerEl = document.getElementById('timer');
+  timerEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  timerEl.className = G.timeLeft < 120 ? 'warning' : '';
+
+  // Resources
+  document.getElementById('wood-count').textContent  = G.resources.wood;
+  document.getElementById('stone-count').textContent = G.resources.stone;
+  document.getElementById('metal-count').textContent = G.resources.metal;
+
+  // Cannon
+  document.getElementById('cannon-charge-fill').style.width = G.cannonCharge.toFixed(1)+'%';
+  document.getElementById('cannon-pct').textContent = Math.floor(G.cannonCharge)+'%';
+
+  // HP
+  const hpPct = G.playerHP/G.playerMaxHP*100;
+  document.getElementById('hp-fill').style.width = hpPct+'%';
+  document.getElementById('hp-fill').style.background = hpPct>50?'linear-gradient(90deg,#00cc44,#44ff88)':
+    hpPct>25?'linear-gradient(90deg,#ffaa00,#ffcc44)':'linear-gradient(90deg,#ff2200,#ff4444)';
+  document.getElementById('hp-pct').textContent = Math.ceil(G.playerHP)+'%';
+
+  // Kaiju
+  if (G.kaijuPhase > 0 && kaijuGroup) {
+    const dist = Math.floor(kaijuGroup.position.distanceTo(G.pBody));
+    document.getElementById('kaiju-dist').textContent = dist;
+    const t = G.kaijuHP/G.kaijuMaxHP;
+    document.getElementById('kaiju-hp-fill').style.width = (t*100)+'%';
+  }
+
+  // Animate resource node glows
+  const t2 = Date.now()*0.003;
+  for (const n of G.resNodes) {
+    if (n.glow) n.glow.position.y = 0.9 + Math.sin(t2 + n.x)*0.2;
+  }
+
+  // Animate cannon barrel
+  if (cannonBarrel) cannonBarrel.rotation.z = G.cannonCharge*0.05;
+}
+
+// ═══════════════════════════════════════════════════════════
+// Q. NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════
+function showNotif(text, color='#ffffff') {
+  const notifEl = document.getElementById('notif');
+  const el = document.createElement('div');
+  el.className = 'notif-item';
+  el.style.borderLeftColor = color;
+  el.style.color = color;
+  el.textContent = text;
+  notifEl.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ═══════════════════════════════════════════════════════════
+// R. WIN / LOSE
+// ═══════════════════════════════════════════════════════════
+let gameEnded = false;
+
+function endGame(won) {
+  if (gameEnded) return;
+  gameEnded = true;
+  G.running = false;
+  document.exitPointerLock();
+
+  if (won) {
+    // Win animation
+    playSound('win');
+    cannonLight.intensity = 20;
+    // Particle burst
+    for(let i=0;i<30;i++){
+      setTimeout(()=>{
+        spawnChargeParticles(new THREE.Vector3(0,5+Math.random()*3,0));
+        spawnParticles(new THREE.Vector3((Math.random()-0.5)*10, 3, (Math.random()-0.5)*10), 3, 6);
+      }, i*80);
+    }
+  }
+
+  setTimeout(() => {
+    const endEl = document.getElementById('end-screen');
+    endEl.className = won ? 'win' : 'lose';
+    endEl.style.display = 'flex';
+    document.getElementById('end-title').textContent = won ? '⚡ VICTORIA' : '💀 DERROTA';
+    document.getElementById('end-sub').textContent = won
+      ? 'El Cañón Energético destruyó al Kaiju. ¡La isla está a salvo!'
+      : (G.cannonHP<=0 ? '¡El Kaiju destruyó el Cañón Energético!' : G.deaths>=3 ? '¡El equipo fue aniquilado!' : '¡Se acabó el tiempo!');
+
+    const m2 = Math.floor(G.timeLeft/60), s2=Math.floor(G.timeLeft%60);
+    document.getElementById('stat-time').textContent = won ? `${m2}:${String(s2).padStart(2,'0')}` : '00:00';
+    document.getElementById('stat-blocks').textContent = G.totalBlocksPlaced;
+    document.getElementById('stat-charge').textContent = Math.floor(G.cannonCharge)+'%';
+  }, won ? 2000 : 500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// S. SKY / ATMOSPHERE UPDATES
+// ═══════════════════════════════════════════════════════════
+function updateAtmosphere() {
+  // Sky gets more ominous as time passes
+  const t = 1 - G.timeLeft/GAME_TIME;
+  const r = 0.04 + t*0.08;
+  const g2 = 0.024;
+  const b = 0.08 - t*0.05;
+  scene.background = new THREE.Color(r, g2, b);
+  scene.fog.color.set(r*0.8, g2*0.6, b*0.8);
+
+  // Lighting shifts red as Kaiju grows
+  if (G.kaijuPhase >= 2) {
+    sun.color.setRGB(1, 0.6-G.kaijuPhase*0.1, 0.4-G.kaijuPhase*0.1);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// T. MAIN LOOP
+// ═══════════════════════════════════════════════════════════
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05); // cap dt
+
+  if (G.running) {
+    updateGamePhase(dt);
+    updatePlayer(dt);
+    updateKaiju(dt);
+    updateParticles(dt);
+    updateGhostBlock();
+    updateHUD();
+    updateAtmosphere();
+  }
+
+  renderer.render(scene, camera);
+}
+
+// ═══════════════════════════════════════════════════════════
+// U. INIT
+// ═══════════════════════════════════════════════════════════
+function init() {
+  buildTerrain();
+  buildCannon();
+  buildKaiju();
+  spawnResources();
+  setupPlayer();
+  buildMatBar();
+  camera.position.copy(G.pBody);
+  animate();
+}
+
+function startGame() {
+  initAudio();
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  G.running = true;
+  canvas.requestPointerLock();
+  setPhaseBadge('DISPERSIÓN', false);
+  announce('⚡ NEXUS — ¡COMIENZA!', 3000);
+  showNotif('Construye una fortaleza alrededor del cañón', '#44aaff');
+  showNotif('Recolecta recursos acercándote a los objetos brillantes', '#88ff88');
+  showNotif('Usa [F] cerca del cañón para cargarlo', '#ffee44');
+}
+
+init();
+</script>
+</body>
+</html>
